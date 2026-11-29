@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.3.5] — 2026-11-29
+
+Docs and tests, same integration code.
+
+- **README:** what happens after a power cut or with the tank out, and the on-device checklist results ([#11](https://github.com/davidteles/ha-delonghi-ddsx/pull/11)); *Remove it*, tested versions and links ([#13](https://github.com/davidteles/ha-delonghi-ddsx/pull/13)).
+- **Issue forms** ask for model, firmware and versions, and the README explains how it works ([#12](https://github.com/davidteles/ha-delonghi-ddsx/pull/12)).
+- **Tests** also run on the oldest supported Home Assistant, 2025.1 ([#14](https://github.com/davidteles/ha-delonghi-ddsx/pull/14)).
+- **New `CHANGELOG.md`** with every release so far ([#15](https://github.com/davidteles/ha-delonghi-ddsx/pull/15)).
+- The version in `manifest.json` is now 0.3.5.
+
 ## [0.3.4] — 2026-11-17
 
 Mode shows the new mode at once; regression tests.
@@ -35,6 +45,7 @@ First public release.
 - **Current mode** (dehumidify, clothes drying or purify), Real Feel colour, mould prediction and resources.
 - Entities join the unit's existing device, with ids named after it (`select.dehumidifier_mode`).
 
+[0.3.5]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.5
 [0.3.4]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.4
 [0.3.3]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.3
 [0.3.2]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.2
