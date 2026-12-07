@@ -203,7 +203,7 @@ Automations that used the extra entities will show them as unavailable: delete o
 
 ## Contributing
 
-Run the tests with Python 3.13: `pip install -r requirements_test.txt && pytest`. They use a fake unit that behaves like the real one, and check exactly what is sent to it. Changes to the mode or alarm code should also go through the [on-device checklist](CONTRIBUTING.md#on-device-checklist).
+Run the tests with Python 3.14: `pip install -r requirements_test.txt && pytest`. They use a fake unit that behaves like the real one, and check exactly what is sent to it. Changes to the mode or alarm code should also go through the [on-device checklist](CONTRIBUTING.md#on-device-checklist).
 
 Tested on a **DDSX220WF** (firmware 1.0.8). Reports from other DDSX models and firmware are very welcome: use the **[Works (or not) on my unit](https://github.com/davidteles/ha-delonghi-ddsx/issues/new?template=device_report.yml)** form, even if everything worked. Pull requests are welcome too.
 
