@@ -1,5 +1,7 @@
 # Contributing and branching
 
+The full rules for every stage, with and without AI, are in [SDLC.md](SDLC.md).
+
 ## Branching strategy (GitHub flow)
 
 - **`main` is protected and always releasable.** Nothing is pushed to it directly. Every change arrives as a pull request.
@@ -12,6 +14,7 @@
   | `fix/…` | Bug fixes |
   | `docs/…` | Documentation only |
   | `chore/…` | Tooling, CI, housekeeping |
+  | `release/…` | Release pull requests (version bump + `CHANGELOG.md` entry) |
 
 - **Pull requests:**
   - Must pass the checks.
@@ -45,3 +48,11 @@ A fake unit can't show the real 20-second shutdown or a real HomeKit session. Be
 5. **Connection:** unplug the unit for a minute; entities go unavailable, then come back by themselves. The unit restarts **off** after a power cut; that's the unit, not the integration.
 
 Last full run: 17 Nov 2026, DDSX220WF firmware 1.0.8, Home Assistant 2026.11.2, integration 0.3.4. All five passed: the tank alarm showed within one poll (~30 s) and cleared when the tank went back; the entities went unavailable when unplugged and came back by themselves.
+
+## Working with AI agents
+
+AI coding agents (Claude Code) follow the same rules, plus the agent rules in [SDLC.md](SDLC.md) (section 3) and [CLAUDE.md](CLAUDE.md):
+
+- Only the owner merges, releases, deletes or makes anything public. An agent never approves or merges a pull request.
+- Commits an agent wrote end with a `Co-Authored-By: Claude …` line, and its pull request bodies end with the "Generated with Claude Code" line.
+- An agent's "tests pass" or "released" is checked (CI, the tag), not taken on its word.
