@@ -35,7 +35,7 @@ No personal data, keys, tokens, codes or private hostnames, ever. Screenshots ar
 
 ## Tests
 
-`pip install -r requirements_test.txt && pytest` (Python 3.13). The tests in `tests/` run Home Assistant with a fake unit (`tests/conftest.py`) that behaves like a real DDSX: one job at a time, and the purifier switched off turns the whole unit off. They assert which writes are sent, not just the final state. They run on every pull request.
+`pip install -r requirements_test.txt && pytest` (Python 3.14). The tests in `tests/` run Home Assistant with a fake unit (`tests/conftest.py`) that behaves like a real DDSX: one job at a time, and the purifier switched off turns the whole unit off. They assert which writes are sent, not just the final state. They run on every pull request.
 
 ## On-device checklist
 
