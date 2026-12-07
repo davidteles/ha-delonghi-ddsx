@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.3.6] — 2026-12-07
+
+Docs and checks for the Home Assistant Marketplace catalog ([#19](https://github.com/davidteles/ha-delonghi-ddsx/pull/19)). Same integration code.
+
+- **Docs:** install from the built-in Marketplace (Home Assistant 2026.11+) with *Add from link*, from HACS (2025.1 to 2026.10) or by hand. The README says plainly that adding it from a link is not a catalog listing.
+- **Docs:** how to check that it works, uninstall from the Marketplace, and go back to an earlier version (restore a backup).
+- **Docs:** the tested table says the real unit still runs on Home Assistant 2026.12.0; the full on-device checklist stays the 2026.11.2 run.
+- **Checks:** the HACS check now runs every check, brands included (the integration ships its own icon). The catalog doesn't accept skipped checks.
+- **Tests:** the same automated tests with a fake unit; hassfest, HACS (no checks skipped) and the oldest supported Home Assistant (2025.1) in CI.
+
+_Upgrading:_ nothing changes in Home Assistant. Update, then restart when the repair asks.
+
 ## [0.3.5] — 2026-11-29
 
 Docs and tests, same integration code.
@@ -45,6 +57,7 @@ First public release.
 - **Current mode** (dehumidify, clothes drying or purify), Real Feel colour, mould prediction and resources.
 - Entities join the unit's existing device, with ids named after it (`select.dehumidifier_mode`).
 
+[0.3.6]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.6
 [0.3.5]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.5
 [0.3.4]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.4
 [0.3.3]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.3

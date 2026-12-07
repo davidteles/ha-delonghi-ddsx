@@ -5,12 +5,12 @@
 Unlock the hidden features of De'Longhi **DDSX** dehumidifiers (Tasciugo AriaDry Multi, e.g. DDSX220WF) in Home Assistant: **eco mode, laundry mode, a proper Dehumidify / Purify-only / Off mode, louver swing and a real water-tank alarm**. Fully local, through the HomeKit pairing you already have.
 
 [![Validate](https://github.com/davidteles/ha-delonghi-ddsx/actions/workflows/validate.yml/badge.svg)](https://github.com/davidteles/ha-delonghi-ddsx/actions/workflows/validate.yml)
-![Version](https://img.shields.io/badge/version-0.3.5-blue)
+![Version](https://img.shields.io/badge/version-0.3.6-blue)
 ![IoT class](https://img.shields.io/badge/IoT-local%20polling-brightgreen)
 
 | Tested | Model | Firmware | Home Assistant |
 |---|---|---|---|
-| ✅ On a real unit, in daily use; full [on-device checklist](CONTRIBUTING.md#on-device-checklist) passed 17 Nov 2026 | DDSX220WF | 1.0.8 | 2026.11.2 |
+| ✅ On a real unit, in daily use; full [on-device checklist](CONTRIBUTING.md#on-device-checklist) passed 17 Nov 2026 | DDSX220WF | 1.0.8 | 2026.11.2 (checklist); still loads and runs on 2026.12.0 (7 Dec 2026, checklist not repeated) |
 | ✅ Automated tests with a fake unit, on every change (setup, mode changes, alarms, connection loss and recovery, unload) | (simulated) | | 2026.2 and **2025.1.4** (the oldest supported) |
 | ❔ Not yet tested | Other DDSX models or firmware | | Reports welcome: [open an issue](https://github.com/davidteles/ha-delonghi-ddsx/issues) |
 
@@ -59,15 +59,22 @@ All entities appear on the dehumidifier's existing device, next to the ones Home
 
 ## Installation
 
-### Home Assistant Marketplace / HACS
+> **Not in the Marketplace catalog yet.** This integration isn't in the default catalog, so searching the Marketplace won't find it. You add it **from a link** (a *custom repository*) instead. That installs and updates the same way, but it isn't a catalog listing, and nobody from Home Assistant or HACS has reviewed it.
 
-1. Add this repository as a **custom repository** (category **Integration**): `https://github.com/davidteles/ha-delonghi-ddsx`
+### Home Assistant 2026.11 or newer (built-in Marketplace)
+
+1. *Settings → Marketplace → Add from link*, enter `davidteles/ha-delonghi-ddsx`, choose **Integration** if asked, then **Add**.
+2. Open **De'Longhi DDSX extras** in the list and select **Install**. Restart Home Assistant if a repair asks you to.
+
+### Home Assistant 2025.1 to 2026.10 (HACS)
+
+1. In HACS, add this repository as a **custom repository** (category **Integration**): `https://github.com/davidteles/ha-delonghi-ddsx`
 2. Install **De'Longhi DDSX extras**.
 3. Restart Home Assistant.
 
 ### Manual
 
-Copy `custom_components/delonghi_ddsx` into your Home Assistant `config/custom_components/` folder and restart.
+Copy `custom_components/delonghi_ddsx` from the [latest release](https://github.com/davidteles/ha-delonghi-ddsx/releases/latest) into your Home Assistant `config/custom_components/` folder and restart. You then update by hand too.
 
 ## Setup
 
@@ -77,6 +84,13 @@ Copy `custom_components/delonghi_ddsx` into your Home Assistant `config/custom_c
 2. **Add this integration:** *Settings → Devices & services → Add integration → De'Longhi DDSX extras*. It finds the paired unit by itself. With more than one unit, pick which one.
 
 That's it. The new entities appear on the dehumidifier's device page.
+
+### Check that it works
+
+1. *Settings → Devices & services → De'Longhi DDSX extras* shows the entry as loaded.
+2. On the dehumidifier's device page, **Mode**, **Eco mode**, **Laundry mode** and **Water tank** have values, not *Unavailable*.
+3. Change **Mode** to *Purify only* and back to *Dehumidify*. The unit follows within a few seconds, and Mode still shows the right job after the next poll (30 s).
+4. Optional: slide the tank out. **Water tank** turns on within 30 s, and off again when the tank is back.
 
 ## How the modes behave
 
@@ -196,10 +210,14 @@ The long-term plan is to upstream this into HomeKit Controller. That is a separa
 
 ## Remove it
 
-1. *Settings → Devices & services → De'Longhi DDSX extras → ⋮ → Delete*. The extra entities (eco, laundry, mode, louver, tank alarm) go away; the dehumidifier keeps working through HomeKit Controller as before.
-2. Uninstall **De'Longhi DDSX extras** in HACS (or delete `custom_components/delonghi_ddsx`) and restart.
+1. **Home Assistant 2026.11 or newer:** *Settings → Marketplace →* De'Longhi DDSX extras *→ ⋮ → Uninstall*, and choose **Delete and uninstall** to remove the setup with it. **HACS or manual:** *Settings → Devices & services → De'Longhi DDSX extras → ⋮ → Delete*, then uninstall it in HACS (or delete `custom_components/delonghi_ddsx`).
+2. Restart Home Assistant when a repair asks you to. The extra entities (eco, laundry, mode, louver, tank alarm) go away; the dehumidifier keeps working through HomeKit Controller as before. Don't remove HomeKit Controller's entry: that unpairs the unit.
 
 Automations that used the extra entities will show them as unavailable: delete or edit those too.
+
+## Go back to an earlier version
+
+Take a backup before you update. If an update misbehaves, **restore that backup**: the Marketplace documentation advises against using *Install another version* to go back after an update. Without a backup, copy the earlier version from its [release](https://github.com/davidteles/ha-delonghi-ddsx/releases) by hand and restart. The setup and entities stay the same across versions.
 
 ## Contributing
 
