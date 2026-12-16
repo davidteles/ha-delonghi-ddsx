@@ -4,7 +4,7 @@ All notable changes to this project. Versions follow [semantic versioning](https
 
 ## [0.4.0] — 2026-12-16
 
-**Mode** now has the modes of De'Longhi's app ([#PR](https://github.com/davidteles/ha-delonghi-ddsx/pulls)).
+**Mode** now has the modes of De'Longhi's app ([#21](https://github.com/davidteles/ha-delonghi-ddsx/pull/21)).
 
 - **Mode** offers *Air circulation*, *Laundry*, *Dehumidify*, *Real Feel* and *Off*. Laundry and Real Feel switch the dehumidifier on if needed, turn the other drying mode off, then turn the chosen one on. The purifier is still never switched off to change mode.
 - **Air circulation** is the new name for *Purify only*, as in De'Longhi's app. The option value stays `purify`, so automations keep working. Its fan speed (Low / Mid / High) stays on HomeKit Controller's fan entity.
