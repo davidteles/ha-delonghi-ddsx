@@ -55,6 +55,8 @@ DEHUM_ACTIVE_IID = IID[(DEHUM_UUID, ACTIVE)]
 PURIFIER_ACTIVE_IID = IID[(PURIFIER_UUID, ACTIVE)]
 ALARMS_IID = IID[(PRIVATE_UUID, ALARMS)]
 MODE_IID = IID[(PRIVATE_UUID, CURRENT_MODE)]
+LAUNDRY_IID = IID[(PRIVATE_UUID, LAUNDRY)]
+REAL_FEEL_ON_IID = IID[(PRIVATE_UUID, REAL_FEEL_ON)]
 
 
 @dataclass
@@ -101,7 +103,9 @@ class FakePairing:
             self.values[iid] = value
             if iid == DEHUM_ACTIVE_IID and value:  # dehumidify on: the unit stops purifying
                 self.values[PURIFIER_ACTIVE_IID] = 0
-                self.values[MODE_IID] = 1
+                self.values[MODE_IID] = 2 if self.values[LAUNDRY_IID] else 1
+            elif iid == LAUNDRY_IID and self.values[DEHUM_ACTIVE_IID]:  # laundry reports as mode 2
+                self.values[MODE_IID] = 2 if value else 1
             elif iid == PURIFIER_ACTIVE_IID and value:  # purify on: the unit stops dehumidifying
                 self.values[DEHUM_ACTIVE_IID] = 0
                 self.values[MODE_IID] = 3

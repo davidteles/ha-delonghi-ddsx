@@ -13,7 +13,8 @@ from custom_components.delonghi_ddsx import map_characteristics
 from custom_components.delonghi_ddsx.const import ALARMS, DEHUM_ACTIVE, ECO, PURIFIER_ACTIVE, REAL_FEEL_ON
 
 from .conftest import (
-    AID, ALARMS_IID, DEHUM_ACTIVE_IID, IID, LAYOUT, PRIVATE_UUID, PURIFIER_ACTIVE_IID, make_connection,
+    AID, ALARMS_IID, DEHUM_ACTIVE_IID, IID, LAUNDRY_IID, LAYOUT, PRIVATE_UUID, PURIFIER_ACTIVE_IID,
+    REAL_FEEL_ON_IID, make_connection,
 )
 
 MODE = "select.dehumidifier_mode"
@@ -79,6 +80,58 @@ async def test_off_switches_both_jobs_off(hass, connection, setup_unit) -> None:
     assert sorted(connection.pairing.writes) == sorted([(AID, DEHUM_ACTIVE_IID, 0), (AID, PURIFIER_ACTIVE_IID, 0)])
     await _refresh(hass, entry)
     assert hass.states.get(MODE).state == "off"
+
+
+async def test_mode_offers_the_app_modes(hass, connection, setup_unit) -> None:
+    await setup_unit()
+    assert hass.states.get(MODE).attributes["options"] == ["purify", "laundry", "dehumidify", "real_feel", "off"]
+
+
+async def test_dehumidify_to_laundry_only_turns_laundry_on(hass, connection, setup_unit) -> None:
+    entry = await setup_unit()
+    await _select(hass, "laundry")
+    assert connection.pairing.writes == [(AID, LAUNDRY_IID, True)]  # a boolean, like the Laundry switch
+    assert hass.states.get(MODE).state == "laundry"
+    await _refresh(hass, entry)
+    assert hass.states.get(MODE).state == "laundry"
+    assert hass.states.get(CURRENT).state == "laundry"
+
+
+async def test_air_circulation_to_laundry_never_switches_the_purifier_off(hass, connection, setup_unit) -> None:
+    connection.pairing.values.update({DEHUM_ACTIVE_IID: 0, PURIFIER_ACTIVE_IID: 1})
+    entry = await setup_unit()
+    await _select(hass, "laundry")
+    # Dehumidifier on first (the unit stops purifying by itself), then laundry.
+    assert connection.pairing.writes == [(AID, DEHUM_ACTIVE_IID, 1), (AID, LAUNDRY_IID, True)]
+    assert hass.states.get(MODE).state == "laundry"
+    await _refresh(hass, entry)
+    assert hass.states.get(MODE).state == "laundry"
+
+
+async def test_laundry_to_real_feel_turns_laundry_off_first(hass, connection, setup_unit) -> None:
+    connection.pairing.values[LAUNDRY_IID] = True
+    await setup_unit()
+    assert hass.states.get(MODE).state == "laundry"
+    await _select(hass, "real_feel")
+    assert connection.pairing.writes == [(AID, LAUNDRY_IID, False), (AID, REAL_FEEL_ON_IID, 1)]
+    assert hass.states.get(MODE).state == "real_feel"
+
+
+async def test_real_feel_to_dehumidify_only_turns_real_feel_off(hass, connection, setup_unit) -> None:
+    connection.pairing.values[REAL_FEEL_ON_IID] = 1
+    entry = await setup_unit()
+    assert hass.states.get(MODE).state == "real_feel"
+    await _select(hass, "dehumidify")
+    assert connection.pairing.writes == [(AID, REAL_FEEL_ON_IID, 0)]  # a 0/1 number, like the Real Feel switch
+    await _refresh(hass, entry)
+    assert hass.states.get(MODE).state == "dehumidify"
+
+
+async def test_mode_hides_what_the_unit_does_not_have(hass, connection, setup_unit) -> None:
+    for service in connection.entity_map.accessories[0].services:
+        service.characteristics = [c for c in service.characteristics if c.iid not in (LAUNDRY_IID, REAL_FEEL_ON_IID)]
+    await setup_unit()
+    assert hass.states.get(MODE).attributes["options"] == ["purify", "dehumidify", "off"]
 
 
 async def test_tank_alarm_sets_and_clears(hass, connection, setup_unit) -> None:

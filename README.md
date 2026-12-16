@@ -2,10 +2,10 @@
 
 # De'Longhi DDSX extras for Home Assistant
 
-Unlock the hidden features of De'Longhi **DDSX** dehumidifiers (Tasciugo AriaDry Multi, e.g. DDSX220WF) in Home Assistant: **eco mode, laundry mode, a proper Dehumidify / Purify-only / Off mode, louver swing and a real water-tank alarm**. Fully local, through the HomeKit pairing you already have.
+Unlock the hidden features of De'Longhi **DDSX** dehumidifiers (Tasciugo AriaDry Multi, e.g. DDSX220WF) in Home Assistant: **eco mode, laundry mode, a Mode control with the app's modes (Air circulation / Laundry / Dehumidify / Real Feel / Off), louver swing and a real water-tank alarm**. Fully local, through the HomeKit pairing you already have.
 
 [![Validate](https://github.com/davidteles/ha-delonghi-ddsx/actions/workflows/validate.yml/badge.svg)](https://github.com/davidteles/ha-delonghi-ddsx/actions/workflows/validate.yml)
-![Version](https://img.shields.io/badge/version-0.3.6-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![IoT class](https://img.shields.io/badge/IoT-local%20polling-brightgreen)
 
 | Tested | Model | Firmware | Home Assistant |
@@ -37,7 +37,7 @@ All entities appear on the dehumidifier's existing device, next to the ones Home
 
 | Entity | Type | What it does |
 |---|---|---|
-| **Mode** | select | `Dehumidify` / `Purify only` / `Off`, changed the safe way (see [How the modes behave](#how-the-modes-behave)) |
+| **Mode** | select | The modes of De'Longhi's app: `Air circulation` / `Laundry` / `Dehumidify` / `Real Feel`, plus `Off`, changed the safe way (see [How the modes behave](#how-the-modes-behave)). The option values are `purify`, `laundry`, `dehumidify`, `real_feel` and `off` |
 | **Eco mode** | switch | De'Longhi eco mode |
 | **Laundry mode** | switch | Laundry drying mode |
 | **Louver swing** | switch | The dehumidifier's swinging louver (the purifier's swing is already on HomeKit Controller's fan entity) |
@@ -45,7 +45,7 @@ All entities appear on the dehumidifier's existing device, next to the ones Home
 | **Water tank** | binary sensor | **On** when the tank is full or not in place, so the unit has stopped drying |
 | **Alarm** | binary sensor | On for any alarm the unit reports |
 | **Alarm code** | sensor | The raw alarm code, with the bits set and a `water_tank` attribute |
-| **Current mode** | sensor (diagnostic) | `dehumidify` / `laundry` (clothes drying) / `purify`, as reported by the unit |
+| **Current mode** | sensor (diagnostic) | `dehumidify` / `laundry` / `purify` (air circulation), as reported by the unit |
 | **Real Feel colour** | sensor | The Real Feel indicator colour (0–2) and the raw Real Feel data |
 | **Mould prediction** | sensor (diagnostic) | Raw mould-prediction data (hex); its meaning isn't decoded yet |
 | **Resources** | sensor (diagnostic) | Raw value reported by the unit |
@@ -89,7 +89,7 @@ That's it. The new entities appear on the dehumidifier's device page.
 
 1. *Settings → Devices & services → De'Longhi DDSX extras* shows the entry as loaded.
 2. On the dehumidifier's device page, **Mode**, **Eco mode**, **Laundry mode** and **Water tank** have values, not *Unavailable*.
-3. Change **Mode** to *Purify only* and back to *Dehumidify*. The unit follows within a few seconds, and Mode still shows the right job after the next poll (30 s).
+3. Change **Mode** to *Air circulation* and back to *Dehumidify*. The unit follows within a few seconds, and Mode still shows the right job after the next poll (30 s).
 4. Optional: slide the tank out. **Water tank** turns on within 30 s, and off again when the tank is back.
 
 ## How the modes behave
@@ -98,14 +98,18 @@ Learned from a real unit. This is why the **Mode** select is the recommended con
 
 - The unit does **one job at a time**. Switching the purifier on makes the unit stop dehumidifying by itself.
 - **Switching the purifier off turns the whole unit off** (after about 20 seconds), even if you just asked it to dehumidify.
+- **Air circulation** is the purifier (De'Longhi's app calls it that). Its fan speed (Low / Mid / High = 33 / 66 / 99 %) and swing are on HomeKit Controller's fan entity.
+- **Laundry** and **Real Feel** are drying modes on top of Dehumidify. Mode shows them while the dehumidifier runs with that flag on; the **Laundry mode** and **Real Feel** switches still work too.
 - So **Mode** only ever switches the *wanted* job on and lets the unit stop the other one. `Off` switches both off.
 - **After a power cut the unit comes back switched off** (the job it was doing isn't resumed). Mode shows `Off` within 30 s of the unit reconnecting; switch it back on, or use an automation if you want it to resume by itself.
 - With the **tank out**, the unit stops and Mode shows `Off` until the tank is back; then it resumes the job by itself.
 
 | You choose | What Home Assistant sends | What the unit does |
 |---|---|---|
-| **Purify only** (while dehumidifying) | purifier **on** | stops dehumidifying by itself |
-| **Dehumidify** (while purifying) | dehumidifier **on** | stops purifying by itself and **keeps running** |
+| **Air circulation** (while drying) | purifier **on** | stops dehumidifying by itself |
+| **Dehumidify** (while in Air circulation) | dehumidifier **on** | stops purifying by itself and **keeps running** |
+| **Laundry** or **Real Feel** | dehumidifier **on** (only if it isn't), the other one of the two **off** (only if it is on), then the chosen one **on** | dries in that mode |
+| **Dehumidify** (from Laundry or Real Feel) | that mode **off** | keeps dehumidifying |
 | **Off** | both **off** | turns off |
 | *(never sent by Mode)* | purifier **off** while dehumidifying | turns the **whole unit off** about 20 s later |
 
