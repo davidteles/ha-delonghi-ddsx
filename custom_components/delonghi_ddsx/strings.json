@@ -16,6 +16,9 @@
       "alarm": { "name": "Alarm" },
       "water_tank": { "name": "Water tank" }
     },
+    "number": {
+      "target_humidity": { "name": "Target humidity" }
+    },
     "select": {
       "mode": {
         "name": "Mode",

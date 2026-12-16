@@ -24,7 +24,7 @@ from homeassistant.helpers import device_registry as dr
 
 from custom_components.delonghi_ddsx.const import (
     ACTIVE, ALARMS, CONF_HK_ENTRY, CURRENT_MODE, DOMAIN, ECO, LAUNDRY, MOLD, POWER, REAL_FEEL, REAL_FEEL_COLOR,
-    REAL_FEEL_ON, RESOURCES, SWING,
+    REAL_FEEL_ON, RESOURCES, SWING, THRESHOLD,
 )
 
 AID = 1
@@ -42,6 +42,7 @@ def _uuid(short: str) -> str:
 LAYOUT = [
     (DEHUM_UUID, ACTIVE, 41),
     (DEHUM_UUID, SWING, 47),
+    (DEHUM_UUID, THRESHOLD, 45),
     (PURIFIER_UUID, ACTIVE, 61),
     (PRIVATE_UUID, POWER, 100),
     (PRIVATE_UUID, LAUNDRY, 101),
@@ -62,6 +63,7 @@ MODE_IID = IID[(PRIVATE_UUID, CURRENT_MODE)]
 LAUNDRY_IID = IID[(PRIVATE_UUID, LAUNDRY)]
 REAL_FEEL_ON_IID = IID[(PRIVATE_UUID, REAL_FEEL_ON)]
 POWER_IID = IID[(PRIVATE_UUID, POWER)]
+TARGET_IID = IID[(DEHUM_UUID, THRESHOLD)]
 
 
 @dataclass
@@ -135,7 +137,7 @@ def make_connection(layout: list[tuple[str, str, int]] = LAYOUT) -> FakeConnecti
         services.setdefault(service, []).append(FakeChar(_uuid(short), iid))
     accessory = FakeAccessory(AID, [FakeService(s, chars) for s, chars in services.items()])
     pairing = FakePairing(values={
-        POWER_IID: True, DEHUM_ACTIVE_IID: 1, IID[(DEHUM_UUID, SWING)]: 0, PURIFIER_ACTIVE_IID: 0,
+        POWER_IID: True, DEHUM_ACTIVE_IID: 1, IID[(DEHUM_UUID, SWING)]: 0, TARGET_IID: 45.0, PURIFIER_ACTIVE_IID: 0,
         LAUNDRY_IID: False, IID[(PRIVATE_UUID, ECO)]: False, IID[(PRIVATE_UUID, MOLD)]: "",
         IID[(PRIVATE_UUID, REAL_FEEL_ON)]: 0, MODE_IID: 1, IID[(PRIVATE_UUID, REAL_FEEL)]: "",
         IID[(PRIVATE_UUID, REAL_FEEL_COLOR)]: 1, ALARMS_IID: 0, IID[(PRIVATE_UUID, RESOURCES)]: 0,
