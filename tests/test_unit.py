@@ -5,16 +5,19 @@ session) is on the on-device checklist in CONTRIBUTING.md.
 """
 from __future__ import annotations
 
+import pytest
+
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.delonghi_ddsx import map_characteristics
 from custom_components.delonghi_ddsx.const import ALARMS, DEHUM_ACTIVE, ECO, PURIFIER_ACTIVE, REAL_FEEL_ON
 
 from .conftest import (
     AID, ALARMS_IID, DEHUM_ACTIVE_IID, IID, LAUNDRY_IID, LAYOUT, MODE_IID, POWER_IID, PRIVATE_UUID,
-    PURIFIER_ACTIVE_IID, REAL_FEEL_ON_IID, make_connection,
+    PURIFIER_ACTIVE_IID, REAL_FEEL_ON_IID, TARGET_IID, make_connection,
 )
 
 MODE = "select.dehumidifier_mode"
@@ -184,6 +187,44 @@ async def test_mode_hides_what_the_unit_does_not_have(hass, connection, setup_un
         service.characteristics = [c for c in service.characteristics if c.iid not in (LAUNDRY_IID, REAL_FEEL_ON_IID)]
     await setup_unit()
     assert hass.states.get(MODE).attributes["options"] == ["purify", "dehumidify", "off"]
+
+
+TARGET = "number.dehumidifier_target_humidity"
+
+
+async def _set_target(hass: HomeAssistant, value: float) -> None:
+    await hass.services.async_call("number", "set_value", {"entity_id": TARGET, "value": value}, blocking=True)
+    await hass.async_block_till_done()
+
+
+async def test_target_humidity_offers_30_to_70(hass, connection, setup_unit) -> None:
+    await setup_unit()
+    state = hass.states.get(TARGET)
+    assert float(state.state) == 45.0
+    assert (state.attributes["min"], state.attributes["max"], state.attributes["step"]) == (30, 70, 1)
+    assert state.attributes["unit_of_measurement"] == "%"
+
+
+async def test_target_humidity_writes_the_threshold(hass, connection, setup_unit) -> None:
+    entry = await setup_unit()
+    await _set_target(hass, 55)
+    assert connection.pairing.writes == [(AID, TARGET_IID, 55.0)]  # a float, as the unit advertises
+    await _refresh(hass, entry)
+    assert float(hass.states.get(TARGET).state) == 55.0
+
+
+async def test_target_humidity_refuses_values_outside_30_to_70(hass, connection, setup_unit) -> None:
+    await setup_unit()
+    for value in (20, 80):
+        with pytest.raises(ServiceValidationError):
+            await _set_target(hass, value)
+    assert connection.pairing.writes == []
+
+
+async def test_target_set_elsewhere_outside_the_range_is_still_shown(hass, connection, setup_unit) -> None:
+    connection.pairing.values[TARGET_IID] = 80.0  # e.g. from HomeKit Controller's 0-100 % slider
+    await setup_unit()
+    assert float(hass.states.get(TARGET).state) == 80.0
 
 
 async def test_tank_alarm_sets_and_clears(hass, connection, setup_unit) -> None:

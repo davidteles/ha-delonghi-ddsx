@@ -38,10 +38,11 @@ All entities appear on the dehumidifier's existing device, next to the ones Home
 | Entity | Type | What it does |
 |---|---|---|
 | **Mode** | select | The modes of De'Longhi's app: `Air circulation` / `Laundry` / `Dehumidify` / `Real Feel`, plus `Off`, changed the safe way (see [How the modes behave](#how-the-modes-behave)). The option values are `purify`, `laundry`, `dehumidify`, `real_feel` and `off` |
+| **Target humidity** | number | 30–70 %, the range De'Longhi's app offers. It's the same setting as the target on HomeKit Controller's dehumidifier entity, which allows 0–100 % because that's what the unit advertises over HomeKit. Values set elsewhere are shown as they are |
 | **Eco mode** | switch | De'Longhi eco mode |
 | **Laundry mode** | switch | Laundry drying mode |
 | **Louver swing** | switch | The dehumidifier's swinging louver (the purifier's swing is already on HomeKit Controller's fan entity) |
-| **Real Feel** | switch | De'Longhi "Real Feel" comfort mode |
+| **Real Feel** | switch | De'Longhi "Real Feel" comfort mode: the unit picks the target humidity from the room temperature (higher when it's cold) |
 | **Water tank** | binary sensor | **On** when the tank is full or not in place, so the unit has stopped drying |
 | **Alarm** | binary sensor | On for any alarm the unit reports |
 | **Alarm code** | sensor | The raw alarm code, with the bits set and a `water_tank` attribute |

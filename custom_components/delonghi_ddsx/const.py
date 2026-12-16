@@ -23,11 +23,15 @@ DEHUMIDIFIER_SERVICE = "000000BD"
 PURIFIER_SERVICE = "000000BB"
 ACTIVE = "000000B0"
 SWING = "000000B6"
+THRESHOLD = "000000C9"  # Relative Humidity Dehumidifier Threshold (the target)
 
 # Keys used internally for the standard characteristics.
 DEHUM_ACTIVE = "dehumidifier_active"
 DEHUM_SWING = "dehumidifier_swing"
+DEHUM_TARGET = "dehumidifier_target"
 PURIFIER_ACTIVE = "purifier_active"
 
 MODE_NAMES = {1: "dehumidify", 2: "laundry", 3: "purify"}
 TANK_ALARM_CODE = 3
+# The unit advertises 0-100 %, but De'Longhi's app (and the unit itself) only uses 30-70 %.
+TARGET_MIN, TARGET_MAX = 30, 70

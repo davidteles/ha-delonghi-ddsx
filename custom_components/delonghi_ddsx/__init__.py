@@ -19,13 +19,13 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
-    ACTIVE, ALARMS, CONF_HK_ENTRY, CURRENT_MODE, DEHUM_ACTIVE, DEHUM_SWING, DEHUMIDIFIER_SERVICE, DOMAIN, ECO,
+    ACTIVE, ALARMS, CONF_HK_ENTRY, CURRENT_MODE, DEHUM_ACTIVE, DEHUM_SWING, DEHUM_TARGET, DEHUMIDIFIER_SERVICE, DOMAIN, ECO,
     LAUNDRY, MOLD, POWER, PRIVATE_SERVICE, PURIFIER_ACTIVE, PURIFIER_SERVICE, REAL_FEEL, REAL_FEEL_COLOR, REAL_FEEL_ON,
-    RESOURCES, SCAN_SECONDS, SWING,
+    RESOURCES, SCAN_SECONDS, SWING, THRESHOLD,
 )
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 PRIVATE_KEYS = [POWER, LAUNDRY, ECO, MOLD, REAL_FEEL_ON, CURRENT_MODE, REAL_FEEL, REAL_FEEL_COLOR, ALARMS, RESOURCES]
 
 type DDSXConfigEntry = ConfigEntry["DDSXCoordinator"]
@@ -66,6 +66,8 @@ def map_characteristics(conn: Any) -> dict[str, tuple[int, int]]:
                     key = DEHUM_ACTIVE
                 elif stype == DEHUMIDIFIER_SERVICE and ctype == SWING:
                     key = DEHUM_SWING
+                elif stype == DEHUMIDIFIER_SERVICE and ctype == THRESHOLD:
+                    key = DEHUM_TARGET
                 elif stype == PURIFIER_SERVICE and ctype == ACTIVE:
                     key = PURIFIER_ACTIVE
                 if key and key not in found:
