@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.4.0] — 2026-12-16
+
+**Mode** now has the modes of De'Longhi's app ([#PR](https://github.com/davidteles/ha-delonghi-ddsx/pulls)).
+
+- **Mode** offers *Air circulation*, *Laundry*, *Dehumidify*, *Real Feel* and *Off*. Laundry and Real Feel switch the dehumidifier on if needed, turn the other drying mode off, then turn the chosen one on. The purifier is still never switched off to change mode.
+- **Air circulation** is the new name for *Purify only*, as in De'Longhi's app. The option value stays `purify`, so automations keep working. Its fan speed (Low / Mid / High) stays on HomeKit Controller's fan entity.
+- **Current mode** shows *Laundry* and *Air circulation* too, instead of *Clothes drying* and *Purify only*.
+- Laundry and Real Feel only appear in Mode on units that have them.
+- **Tests:** new scenario tests with the fake unit for each new transition (asserting the exact writes and their order) and for a unit without Laundry/Real Feel. The new transitions have not been checked on a real unit yet (on-device checklist step 6).
+
+_Upgrading:_ nothing to change. Automations that select `dehumidify`, `purify` or `off` still work; `laundry` and `real_feel` are new.
+
 ## [0.3.6] — 2026-12-07
 
 Docs and checks for the Home Assistant Marketplace catalog ([#19](https://github.com/davidteles/ha-delonghi-ddsx/pull/19)). Same integration code.
