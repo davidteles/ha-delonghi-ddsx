@@ -4,7 +4,10 @@ The fake unit follows the behaviour seen on a real DDSX220WF (firmware 1.0.8):
 
 * it does one job at a time: switching one job on stops the other one;
 * switching the *purifier* off turns the whole unit off (on the real unit this
-  happens about 20 seconds later, the fake does it at once).
+  happens about 20 seconds later, the fake does it at once);
+* laundry is a job of its own: while it runs, both the dehumidifier and the
+  purifier read as inactive (seen 2026-12-16), and switching laundry off with no
+  other job running turns the unit off.
 
 Every write is recorded, so tests can assert exactly what the integration sent.
 """
@@ -20,8 +23,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from custom_components.delonghi_ddsx.const import (
-    ACTIVE, ALARMS, CONF_HK_ENTRY, CURRENT_MODE, DOMAIN, ECO, LAUNDRY, MOLD, REAL_FEEL, REAL_FEEL_COLOR, REAL_FEEL_ON,
-    RESOURCES, SWING,
+    ACTIVE, ALARMS, CONF_HK_ENTRY, CURRENT_MODE, DOMAIN, ECO, LAUNDRY, MOLD, POWER, REAL_FEEL, REAL_FEEL_COLOR,
+    REAL_FEEL_ON, RESOURCES, SWING,
 )
 
 AID = 1
@@ -40,6 +43,7 @@ LAYOUT = [
     (DEHUM_UUID, ACTIVE, 41),
     (DEHUM_UUID, SWING, 47),
     (PURIFIER_UUID, ACTIVE, 61),
+    (PRIVATE_UUID, POWER, 100),
     (PRIVATE_UUID, LAUNDRY, 101),
     (PRIVATE_UUID, ECO, 102),
     (PRIVATE_UUID, MOLD, 103),
@@ -57,6 +61,7 @@ ALARMS_IID = IID[(PRIVATE_UUID, ALARMS)]
 MODE_IID = IID[(PRIVATE_UUID, CURRENT_MODE)]
 LAUNDRY_IID = IID[(PRIVATE_UUID, LAUNDRY)]
 REAL_FEEL_ON_IID = IID[(PRIVATE_UUID, REAL_FEEL_ON)]
+POWER_IID = IID[(PRIVATE_UUID, POWER)]
 
 
 @dataclass
@@ -102,15 +107,20 @@ class FakePairing:
             self.writes.append((aid, iid, value))
             self.values[iid] = value
             if iid == DEHUM_ACTIVE_IID and value:  # dehumidify on: the unit stops purifying
-                self.values[PURIFIER_ACTIVE_IID] = 0
-                self.values[MODE_IID] = 2 if self.values[LAUNDRY_IID] else 1
-            elif iid == LAUNDRY_IID and self.values[DEHUM_ACTIVE_IID]:  # laundry reports as mode 2
-                self.values[MODE_IID] = 2 if value else 1
+                self.values.update({PURIFIER_ACTIVE_IID: 0, MODE_IID: 1, POWER_IID: True})
             elif iid == PURIFIER_ACTIVE_IID and value:  # purify on: the unit stops dehumidifying
-                self.values[DEHUM_ACTIVE_IID] = 0
-                self.values[MODE_IID] = 3
+                self.values.update({DEHUM_ACTIVE_IID: 0, MODE_IID: 3, POWER_IID: True})
             elif iid == PURIFIER_ACTIVE_IID and not value:  # the trap: purifier off = whole unit off
                 self.values[DEHUM_ACTIVE_IID] = 0
+            elif iid == LAUNDRY_IID and value:  # laundry: its own job, both Active flags read 0
+                self.values.update({DEHUM_ACTIVE_IID: 0, PURIFIER_ACTIVE_IID: 0, MODE_IID: 2, POWER_IID: True})
+            elif iid == LAUNDRY_IID and not value:  # laundry off with nothing else running: unit off
+                if not (self.values[DEHUM_ACTIVE_IID] or self.values[PURIFIER_ACTIVE_IID]):
+                    self.values.update({POWER_IID: False, MODE_IID: 1})
+        # Whatever was written last wins, as on the real unit: a job switched on after
+        # laundry was switched off brings the unit back on.
+        if not (self.values[DEHUM_ACTIVE_IID] or self.values[PURIFIER_ACTIVE_IID] or self.values[LAUNDRY_IID]):
+            self.values[POWER_IID] = False
 
 
 @dataclass
@@ -125,8 +135,8 @@ def make_connection(layout: list[tuple[str, str, int]] = LAYOUT) -> FakeConnecti
         services.setdefault(service, []).append(FakeChar(_uuid(short), iid))
     accessory = FakeAccessory(AID, [FakeService(s, chars) for s, chars in services.items()])
     pairing = FakePairing(values={
-        DEHUM_ACTIVE_IID: 1, IID[(DEHUM_UUID, SWING)]: 0, PURIFIER_ACTIVE_IID: 0,
-        IID[(PRIVATE_UUID, LAUNDRY)]: False, IID[(PRIVATE_UUID, ECO)]: False, IID[(PRIVATE_UUID, MOLD)]: "",
+        POWER_IID: True, DEHUM_ACTIVE_IID: 1, IID[(DEHUM_UUID, SWING)]: 0, PURIFIER_ACTIVE_IID: 0,
+        LAUNDRY_IID: False, IID[(PRIVATE_UUID, ECO)]: False, IID[(PRIVATE_UUID, MOLD)]: "",
         IID[(PRIVATE_UUID, REAL_FEEL_ON)]: 0, MODE_IID: 1, IID[(PRIVATE_UUID, REAL_FEEL)]: "",
         IID[(PRIVATE_UUID, REAL_FEEL_COLOR)]: 1, ALARMS_IID: 0, IID[(PRIVATE_UUID, RESOURCES)]: 0,
     })
