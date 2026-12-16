@@ -9,13 +9,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import DDSXConfigEntry
-from .const import DEHUM_ACTIVE, LAUNDRY, PURIFIER_ACTIVE, REAL_FEEL_ON
+from .const import DEHUM_ACTIVE, LAUNDRY, POWER, PURIFIER_ACTIVE, REAL_FEEL_ON
 from .entity import DDSXEntity
 
 # "purify" is the app's Air circulation; the key stays so automations keep working.
 PURIFY, LAUNDRY_MODE, DEHUMIDIFY, REAL_FEEL_MODE, OFF = "purify", "laundry", "dehumidify", "real_feel", "off"
-# The private flag each drying mode turns on, and how it is written (Laundry is a
-# boolean, Real Feel a 0/1 number).
+# The private flag behind each of these modes (Laundry is written as a boolean,
+# Real Feel as a 0/1 number); they are offered only when the unit has them.
 DRYING_FLAGS = {LAUNDRY_MODE: (LAUNDRY, True, False), REAL_FEEL_MODE: (REAL_FEEL_ON, 1, 0)}
 
 
@@ -36,11 +36,12 @@ class DDSXMode(DDSXEntity, SelectEntity):
     @property
     def current_option(self) -> str | None:
         data = self.coordinator.data or {}
+        # Laundry is a job of its own: while it runs, the unit reports both the
+        # dehumidifier and the purifier as inactive, so it is checked first.
+        if data.get(LAUNDRY) and data.get(POWER, True):
+            return LAUNDRY_MODE
         if data.get(DEHUM_ACTIVE):
-            for mode, (key, _, _) in DRYING_FLAGS.items():
-                if data.get(key):
-                    return mode
-            return DEHUMIDIFY
+            return REAL_FEEL_MODE if data.get(REAL_FEEL_ON) else DEHUMIDIFY
         if data.get(PURIFIER_ACTIVE):
             return PURIFY
         return OFF if DEHUM_ACTIVE in data else None
@@ -48,26 +49,30 @@ class DDSXMode(DDSXEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         # Switching the purifier off turns the whole unit off, so to change mode we
         # only ever switch the wanted job on; the unit stops the other one itself.
-        # The other job is only *expected* to stop (shown at once, never written),
-        # so the selector doesn't show the old mode until the next poll.
-        if option == PURIFY:
-            await self.coordinator.async_write({PURIFIER_ACTIVE: 1}, expect={DEHUM_ACTIVE: 0})
-        elif option == OFF:
-            await self.coordinator.async_write({DEHUM_ACTIVE: 0, PURIFIER_ACTIVE: 0})
-        else:
-            await self.coordinator.async_write(self._drying_writes(option), expect={PURIFIER_ACTIVE: 0})
-
-    def _drying_writes(self, option: str) -> dict[str, Any]:
-        """Dehumidify, Laundry or Real Feel: the dehumidifier on (if it isn't), the
-        other drying flag off (only if it is on), then the wanted flag on."""
+        # What the unit changes by itself is only *expected* (shown at once, never
+        # written), so the selector doesn't show the old mode until the next poll.
         data = self.coordinator.data or {}
+        in_laundry = bool(data.get(LAUNDRY))
         writes: dict[str, Any] = {}
-        if not data.get(DEHUM_ACTIVE):
-            writes[DEHUM_ACTIVE] = 1
-        for mode, (key, _, off) in DRYING_FLAGS.items():
-            if mode != option and data.get(key):
-                writes[key] = off
-        if option in DRYING_FLAGS:
-            key, on, _ = DRYING_FLAGS[option]
-            writes[key] = on
-        return writes
+        if in_laundry and option != LAUNDRY_MODE:
+            writes[LAUNDRY] = False  # leave laundry first, then start the wanted job
+        if option == PURIFY:
+            writes[PURIFIER_ACTIVE] = 1
+            await self.coordinator.async_write(writes, expect={DEHUM_ACTIVE: 0})
+        elif option == OFF:
+            writes.update({DEHUM_ACTIVE: 0, PURIFIER_ACTIVE: 0})
+            await self.coordinator.async_write(writes)
+        elif option == LAUNDRY_MODE:
+            if not in_laundry and not data.get(DEHUM_ACTIVE):
+                writes[DEHUM_ACTIVE] = 1  # from Off or Air circulation (tested on a real unit)
+            if data.get(REAL_FEEL_ON):
+                writes[REAL_FEEL_ON] = 0
+            writes[LAUNDRY] = True
+            await self.coordinator.async_write(writes, expect={DEHUM_ACTIVE: 0, PURIFIER_ACTIVE: 0})
+        else:  # Dehumidify or Real Feel
+            if in_laundry or not data.get(DEHUM_ACTIVE):
+                writes[DEHUM_ACTIVE] = 1
+            want_real_feel = 1 if option == REAL_FEEL_MODE else 0
+            if bool(data.get(REAL_FEEL_ON)) != bool(want_real_feel):
+                writes[REAL_FEEL_ON] = want_real_feel
+            await self.coordinator.async_write(writes, expect={PURIFIER_ACTIVE: 0})

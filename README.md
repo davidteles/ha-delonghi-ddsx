@@ -99,7 +99,9 @@ Learned from a real unit. This is why the **Mode** select is the recommended con
 - The unit does **one job at a time**. Switching the purifier on makes the unit stop dehumidifying by itself.
 - **Switching the purifier off turns the whole unit off** (after about 20 seconds), even if you just asked it to dehumidify.
 - **Air circulation** is the purifier (De'Longhi's app calls it that). Its fan speed (Low / Mid / High = 33 / 66 / 99 %) and swing are on HomeKit Controller's fan entity.
-- **Laundry** and **Real Feel** are drying modes on top of Dehumidify. Mode shows them while the dehumidifier runs with that flag on; the **Laundry mode** and **Real Feel** switches still work too.
+- **Laundry** is a job of its own. While it runs, the unit reports both the dehumidifier and the purifier as *off* (HomeKit Controller's entities show off), so Mode reads the unit's Laundry flag instead. Switching Laundry off with nothing else running turns the unit off.
+- **Real Feel** runs on top of Dehumidify: the unit picks the target humidity from the room temperature (higher when it's cold) instead of yours.
+- The **Laundry mode** and **Real Feel** switches still work too, but Mode is the safe way to change between them.
 - So **Mode** only ever switches the *wanted* job on and lets the unit stop the other one. `Off` switches both off.
 - **After a power cut the unit comes back switched off** (the job it was doing isn't resumed). Mode shows `Off` within 30 s of the unit reconnecting; switch it back on, or use an automation if you want it to resume by itself.
 - With the **tank out**, the unit stops and Mode shows `Off` until the tank is back; then it resumes the job by itself.
@@ -108,8 +110,10 @@ Learned from a real unit. This is why the **Mode** select is the recommended con
 |---|---|---|
 | **Air circulation** (while drying) | purifier **on** | stops dehumidifying by itself |
 | **Dehumidify** (while in Air circulation) | dehumidifier **on** | stops purifying by itself and **keeps running** |
-| **Laundry** or **Real Feel** | dehumidifier **on** (only if it isn't), the other one of the two **off** (only if it is on), then the chosen one **on** | dries in that mode |
-| **Dehumidify** (from Laundry or Real Feel) | that mode **off** | keeps dehumidifying |
+| **Laundry** | dehumidifier **on** (only from Off or Air circulation), Real Feel **off** (if on), then laundry **on** | dries laundry; both jobs read *off* meanwhile |
+| **Dehumidify** or **Real Feel** (from Laundry) | laundry **off**, then dehumidifier **on** (and Real Feel on or off) | keeps running; laundry off alone would turn it off |
+| **Air circulation** or **Off** (from Laundry) | laundry **off**, then purifier **on** / both **off** | changes job / turns off |
+| **Real Feel** ↔ **Dehumidify** | Real Feel **on** / **off** | keeps dehumidifying |
 | **Off** | both **off** | turns off |
 | *(never sent by Mode)* | purifier **off** while dehumidifying | turns the **whole unit off** about 20 s later |
 

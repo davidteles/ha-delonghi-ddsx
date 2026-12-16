@@ -7,7 +7,8 @@ SCAN_SECONDS = 30
 # Private De'Longhi service and its characteristics, matched by the first
 # 8 hex digits of their UUIDs (stable across units; the iids are not).
 PRIVATE_SERVICE = "9B8AA3E7"
-LAUNDRY = "50233326"  # bool, read/write
+POWER = "00000025"  # bool, read/write: the unit's own on/off (standard "On" type inside the private service)
+LAUNDRY = "50233326"  # bool, read/write; while on, both standard Active flags read 0
 ECO = "CAF353CE"  # bool, read/write
 MOLD = "925DE44D"  # data, read
 REAL_FEEL_ON = "CE88A1DC"  # uint8 0/1, read/write
