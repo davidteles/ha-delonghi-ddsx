@@ -11,7 +11,7 @@ All notable changes to this project. Versions follow [semantic versioning](https
 - **Air circulation** is the new name for *Purify only*, as in De'Longhi's app. The option value stays `purify`, so automations keep working. Its fan speed (Low / Mid / High) stays on HomeKit Controller's fan entity.
 - **Current mode** shows *Laundry* and *Air circulation* too, instead of *Clothes drying* and *Purify only*.
 - Laundry and Real Feel only appear in Mode on units that have them.
-- **Tests:** scenario tests with the fake unit for each new transition (asserting the exact writes and their order), for a unit without Laundry/Real Feel, and a fake unit that now behaves like the real one in Laundry. On a real unit (16 Dec, firmware 1.0.8): Dehumidify → Laundry and Air circulation → Laundry worked; that test found the Laundry bug fixed in #22. Leaving Laundry still to be confirmed on the unit (checklist step 6).
+- **Tests:** scenario tests with the fake unit for each new transition (asserting the exact writes and their order), for a unit without Laundry/Real Feel, and a fake unit that now behaves like the real one in Laundry. On a real unit (DDSX220WF, firmware 1.0.8, Home Assistant 2026.12.2, 16 Dec 2026): the first run found the Laundry bug fixed in #22; with the fix, Off → Laundry, Laundry → Dehumidify, Air circulation → Laundry → Air circulation and Laundry → Off all passed, each held past the next poll (checklist step 6).
 
 _Upgrading:_ nothing to change. Automations that select `dehumidify`, `purify` or `off` still work; `laundry` and `real_feel` are new.
 
