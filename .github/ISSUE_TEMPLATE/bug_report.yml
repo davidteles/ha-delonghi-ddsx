@@ -49,7 +49,7 @@ body:
         - Mode (Dehumidify / Purify / Off)
         - Water tank or another alarm
         - Eco, Laundry, Real Feel or louver switches
-        - Sensors (current mode, colour, mould, resources)
+        - Sensors (current mode, color, mold, resources)
         - Setup (it doesn't find the unit, keeps retrying)
         - Entities unavailable
         - Something else

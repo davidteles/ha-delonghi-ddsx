@@ -1,4 +1,4 @@
-"""Alarm code, current mode, Real Feel colour, mould prediction and resources."""
+"""Alarm code, current mode, Real Feel color, mold prediction and resources."""
 from __future__ import annotations
 
 import base64

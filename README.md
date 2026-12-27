@@ -47,8 +47,8 @@ All entities appear on the dehumidifier's existing device, next to the ones Home
 | **Alarm** | binary sensor | On for any alarm the unit reports |
 | **Alarm code** | sensor | The raw alarm code, with the bits set and a `water_tank` attribute |
 | **Current mode** | sensor (diagnostic) | `dehumidify` / `laundry` / `purify` (air circulation), as reported by the unit |
-| **Real Feel colour** | sensor | The Real Feel indicator colour (0–2) and the raw Real Feel data |
-| **Mould prediction** | sensor (diagnostic) | Raw mould-prediction data (hex); its meaning isn't decoded yet |
+| **Real Feel color** | sensor | The Real Feel indicator color (0–2) and the raw Real Feel data |
+| **Mold prediction** | sensor (diagnostic) | Raw mold-prediction data (hex); its meaning isn't decoded yet |
 | **Resources** | sensor (diagnostic) | Raw value reported by the unit |
 
 ## Requirements
@@ -118,7 +118,7 @@ Learned from a real unit. This is why the **Mode** select is the recommended con
 | **Off** | both **off** | turns off |
 | *(never sent by Mode)* | purifier **off** while dehumidifying | turns the **whole unit off** about 20 s later |
 
-The new mode shows straight away; the next poll (within 30 s) confirms what the unit really did. These transitions are covered by [automated tests](tests/test_unit.py) against a fake unit; the 20-second shutdown itself can only be seen on a real one (see the [on-device checklist](CONTRIBUTING.md#on-device-checklist)).
+The new mode shows straight away; the next poll (within 30 s) confirms what the unit really did. If the unit refuses a change, Home Assistant shows an error and what the unit is really doing. These transitions are covered by [automated tests](tests/test_unit.py) against a fake unit; the 20-second shutdown itself can only be seen on a real one (see the [on-device checklist](CONTRIBUTING.md#on-device-checklist)).
 
 ## Alarm codes
 
@@ -192,7 +192,7 @@ After the move to Home Assistant, you can share the unit back to Apple Home with
 ## Limitations
 
 - **Polling** every 30 seconds. Changes you make in Home Assistant show immediately; changes made on the unit's buttons show within 30 seconds.
-- **Not decoded yet:** the humidity history, the timer program and the meaning of the mould-prediction bytes.
+- **Not decoded yet:** the humidity history, the timer program and the meaning of the mold-prediction bytes.
 - **Timers aren't supported.** If a timer or delayed start is set on the unit (clock or calendar icon on its display), it can stay on but idle. Switching it off and on from Home Assistant doesn't clear that: press the clock button on the unit.
 - After switching **Real Feel** off, HomeKit Controller may show the dehumidifier in *auto* mode. Set it back to *normal* on the dehumidifier entity if it doesn't dry.
 - **Not available:** firmware updates and the filter reset. Use De'Longhi's app while the unit is paired natively.
@@ -205,6 +205,8 @@ After the move to Home Assistant, you can share the unit back to Apple Home with
 |---|---|
 | "No De'Longhi DDSX found" | Pair the unit with **HomeKit Controller** first. This integration piggybacks on that pairing. |
 | Setup keeps retrying | HomeKit Controller hasn't connected to the unit yet. Check the unit is online and the HomeKit Controller entry is loaded. |
+| "The unit's HomeKit Controller entry no longer exists" | You paired the unit again, which gives it a new entry. Delete this integration's entry and add it again; with the same device name the entity ids stay the same. |
+| "The unit refused the change" | The unit answered, but didn't accept the change. Look at its display and try again. |
 | Entities unavailable | The unit is offline, or HomeKit Controller lost it. Reload HomeKit Controller's entry. |
 | An alarm code isn't in the table | Open an issue with the code. It helps everyone. |
 
@@ -240,6 +242,6 @@ The long-term goal is to add these features to Home Assistant's own HomeKit Cont
 
 Not affiliated with or endorsed by De'Longhi. "De'Longhi", "Tasciugo" and "AriaDry" are trademarks of their owners. Use at your own risk.
 
-## Licence
+## License
 
 [MIT](LICENSE)
