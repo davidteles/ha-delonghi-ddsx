@@ -5,13 +5,13 @@
 Unlock the hidden features of De'Longhi **DDSX** dehumidifiers (Tasciugo AriaDry Multi, e.g. DDSX220WF) in Home Assistant: **eco mode, laundry mode, a Mode control with the app's modes (Air circulation / Laundry / Dehumidify / Real Feel / Off), louver swing and a real water-tank alarm**. Fully local, through the HomeKit pairing you already have.
 
 [![Validate](https://github.com/davidteles/ha-delonghi-ddsx/actions/workflows/validate.yml/badge.svg)](https://github.com/davidteles/ha-delonghi-ddsx/actions/workflows/validate.yml)
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.1-blue)
 ![IoT class](https://img.shields.io/badge/IoT-local%20polling-brightgreen)
 
 | Tested | Model | Firmware | Home Assistant |
 |---|---|---|---|
 | ✅ On a real unit, in daily use; full [on-device checklist](CONTRIBUTING.md#on-device-checklist) passed 17 Nov 2026 | DDSX220WF | 1.0.8 | 2026.11.2 (checklist); still loads and runs on 2026.12.0 (7 Dec 2026, checklist not repeated) |
-| ✅ Automated tests with a fake unit, on every change (setup, mode changes, alarms, connection loss and recovery, unload) | (simulated) | | 2026.2 and **2025.1.4** (the oldest supported) |
+| ✅ Automated tests with a fake unit, on every change (setup, mode changes, alarms, connection loss and recovery, unload) | (simulated) | | 2026.10.4 and **2025.1.4** (the oldest supported) |
 | ❔ Not yet tested | Other DDSX models or firmware | | Reports welcome: [open an issue](https://github.com/davidteles/ha-delonghi-ddsx/issues) |
 
 > **Before you install:** a HomeKit Wi-Fi accessory pairs with **one** controller only. If the unit is in Apple Home, remove it there first and pair it with Home Assistant's HomeKit Controller. You can share it back to Apple Home afterwards ([how](#apple-home)).
