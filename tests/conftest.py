@@ -1,6 +1,6 @@
 """A fake De'Longhi DDSX behind a fake HomeKit Controller connection.
 
-The fake unit follows the behaviour seen on a real DDSX220WF (firmware 1.0.8):
+The fake unit follows the behavior seen on a real DDSX220WF (firmware 1.0.8):
 
 * it does one job at a time: switching one job on stops the other one;
 * switching the *purifier* off turns the whole unit off (on the real unit this
@@ -96,16 +96,22 @@ class FakePairing:
     values: dict[int, Any] = field(default_factory=dict)
     writes: list[tuple[int, int, Any]] = field(default_factory=list)
     connected: bool = True
+    refuse: set[int] = field(default_factory=set)  # iids the unit answers with an error
 
     async def get_characteristics(self, addresses: list[tuple[int, int]]) -> dict[tuple[int, int], dict[str, Any]]:
         if not self.connected:
             raise ConnectionError("unit unreachable")
         return {(aid, iid): {"value": self.values[iid]} for aid, iid in addresses if iid in self.values}
 
-    async def put_characteristics(self, writes: list[tuple[int, int, Any]]) -> None:
+    async def put_characteristics(self, writes: list[tuple[int, int, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
+        """Like aiohomekit: a refused write is not an exception but a status in the answer.
+        The answer is empty when everything worked, and lists every write (0 = done) when one failed."""
         if not self.connected:
             raise ConnectionError("unit unreachable")
+        failed = any(iid in self.refuse for _, iid, _ in writes)
         for aid, iid, value in writes:
+            if iid in self.refuse:
+                continue
             self.writes.append((aid, iid, value))
             self.values[iid] = value
             if iid == DEHUM_ACTIVE_IID and value:  # dehumidify on: the unit stops purifying
@@ -123,6 +129,11 @@ class FakePairing:
         # laundry was switched off brings the unit back on.
         if not (self.values[DEHUM_ACTIVE_IID] or self.values[PURIFIER_ACTIVE_IID] or self.values[LAUNDRY_IID]):
             self.values[POWER_IID] = False
+        if not failed:
+            return {}
+        return {(aid, iid): {"status": -70402 if iid in self.refuse else 0,
+                             "description": "Unable to communicate with requested service" if iid in self.refuse else "This request was successful."}
+                for aid, iid, _ in writes}
 
 
 @dataclass

@@ -51,28 +51,30 @@ class DDSXMode(DDSXEntity, SelectEntity):
         # only ever switch the wanted job on; the unit stops the other one itself.
         # What the unit changes by itself is only *expected* (shown at once, never
         # written), so the selector doesn't show the old mode until the next poll.
+        # Its power flag too: it still reads "off" when a mode is chosen from Off.
         data = self.coordinator.data or {}
-        in_laundry = bool(data.get(LAUNDRY))
+        in_laundry = bool(data.get(LAUNDRY) and data.get(POWER, True))  # the flag can stay on while the unit is off
+        running = {POWER: True}
         writes: dict[str, Any] = {}
-        if in_laundry and option != LAUNDRY_MODE:
+        if data.get(LAUNDRY) and option != LAUNDRY_MODE:
             writes[LAUNDRY] = False  # leave laundry first, then start the wanted job
         if option == PURIFY:
             writes[PURIFIER_ACTIVE] = 1
-            await self.coordinator.async_write(writes, expect={DEHUM_ACTIVE: 0})
+            await self.coordinator.async_write(writes, expect={**running, DEHUM_ACTIVE: 0})
         elif option == OFF:
             writes.update({DEHUM_ACTIVE: 0, PURIFIER_ACTIVE: 0})
-            await self.coordinator.async_write(writes)
+            await self.coordinator.async_write(writes, expect={POWER: False})
         elif option == LAUNDRY_MODE:
             if not in_laundry and not data.get(DEHUM_ACTIVE):
                 writes[DEHUM_ACTIVE] = 1  # from Off or Air circulation (tested on a real unit)
             if data.get(REAL_FEEL_ON):
                 writes[REAL_FEEL_ON] = 0
             writes[LAUNDRY] = True
-            await self.coordinator.async_write(writes, expect={DEHUM_ACTIVE: 0, PURIFIER_ACTIVE: 0})
+            await self.coordinator.async_write(writes, expect={**running, DEHUM_ACTIVE: 0, PURIFIER_ACTIVE: 0})
         else:  # Dehumidify or Real Feel
             if in_laundry or not data.get(DEHUM_ACTIVE):
                 writes[DEHUM_ACTIVE] = 1
             want_real_feel = 1 if option == REAL_FEEL_MODE else 0
             if bool(data.get(REAL_FEEL_ON)) != bool(want_real_feel):
                 writes[REAL_FEEL_ON] = want_real_feel
-            await self.coordinator.async_write(writes, expect={PURIFIER_ACTIVE: 0})
+            await self.coordinator.async_write(writes, expect={**running, PURIFIER_ACTIVE: 0})

@@ -31,9 +31,9 @@
         "name": "Current mode",
         "state": { "dehumidify": "Dehumidify", "laundry": "Laundry", "purify": "Air circulation", "unknown": "Unknown" }
       },
-      "real_feel_colour": { "name": "Real Feel colour" },
+      "real_feel_colour": { "name": "Real Feel color" },
       "resources": { "name": "Resources" },
-      "mould_prediction": { "name": "Mould prediction" }
+      "mould_prediction": { "name": "Mold prediction" }
     },
     "switch": {
       "eco_mode": { "name": "Eco mode" },

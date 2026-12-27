@@ -1,7 +1,7 @@
 """De'Longhi DDSX extras.
 
 Adds the private De'Longhi features (eco, laundry, mode, louver swing, alarms,
-real feel, mould prediction) that Home Assistant's HomeKit Controller ignores.
+real feel, mold prediction) that Home Assistant's HomeKit Controller ignores.
 It reuses HomeKit Controller's existing local pairing; it never pairs again and
 never talks to the cloud.
 """
@@ -14,7 +14,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -115,15 +115,24 @@ class DDSXCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise HomeAssistantError("The unit is not connected")
         writes = [(*self.chars[key], value) for key, value in values.items() if key in self.chars]
         try:
-            await conn.pairing.put_characteristics(writes)
+            answer = await conn.pairing.put_characteristics(writes)
         except Exception as err:  # noqa: BLE001
             raise HomeAssistantError(f"Writing to the unit failed: {err}") from err
-        # Show the new value straight away; the next poll confirms it.
-        self.async_set_updated_data({**(self.data or {}), **(expect or {}), **values})
+        # A refused write isn't an exception: the answer then has a status for each write (0 = done).
+        refused = {str(result.get("description")) for result in (answer or {}).values() if result.get("status")}
+        if refused:
+            await self.async_refresh()  # part of the change may have worked: show what the unit does now
+            raise HomeAssistantError(f"The unit refused the change: {', '.join(sorted(refused))}")
+        # Show the new values straight away; the next poll confirms them. `expect` wins: Laundry
+        # switches the dehumidifier on first, and the unit then reports it as off.
+        self.async_set_updated_data({**(self.data or {}), **values, **(expect or {})})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DDSXConfigEntry) -> bool:
     hk_entry_id = entry.data[CONF_HK_ENTRY]
+    if hass.config_entries.async_get_entry(hk_entry_id) is None:
+        # Pairing the unit again gives it a new HomeKit Controller entry: waiting would never end.
+        raise ConfigEntryError("The unit's HomeKit Controller entry no longer exists. Delete this entry and add it again")
     conn = find_connection(hass, hk_entry_id)
     if conn is None:
         raise ConfigEntryNotReady("Waiting for HomeKit Controller to connect to the unit")

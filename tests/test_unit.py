@@ -10,7 +10,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.delonghi_ddsx import map_characteristics
 from custom_components.delonghi_ddsx.const import ALARMS, DEHUM_ACTIVE, ECO, PURIFIER_ACTIVE, REAL_FEEL_ON
@@ -170,6 +170,70 @@ async def test_laundry_flag_left_on_while_the_unit_is_off_shows_off(hass, connec
     connection.pairing.values[POWER_IID] = False
     await setup_unit()
     assert hass.states.get(MODE).state == "off"
+
+
+def _switched_off(connection) -> None:
+    connection.pairing.values.update({DEHUM_ACTIVE_IID: 0, PURIFIER_ACTIVE_IID: 0, POWER_IID: False})
+
+
+@pytest.mark.parametrize("option", ["laundry", "dehumidify", "real_feel", "purify"])
+async def test_from_off_the_chosen_mode_shows_straight_away(hass, connection, setup_unit, option) -> None:
+    """The unit's own power flag still reads "off" until the next poll: Laundry showed "Dehumidify" for up to 30 s."""
+    _switched_off(connection)
+    entry = await setup_unit()
+    assert hass.states.get(MODE).state == "off"
+    await _select(hass, option)
+    assert hass.states.get(MODE).state == option
+    await _refresh(hass, entry)
+    assert hass.states.get(MODE).state == option
+
+
+async def test_laundry_again_after_the_unit_was_switched_off_with_the_flag_on(hass, connection, setup_unit) -> None:
+    """Off is off, even with the Laundry flag left on: it starts like from any other "off", dehumidifier first."""
+    _in_laundry(connection)
+    connection.pairing.values[POWER_IID] = False
+    await setup_unit()
+    await _select(hass, "laundry")
+    assert connection.pairing.writes == [(AID, DEHUM_ACTIVE_IID, 1), (AID, LAUNDRY_IID, True)]
+
+
+async def test_a_refused_change_is_reported_and_not_shown_as_done(hass, connection, setup_unit) -> None:
+    await setup_unit()
+    connection.pairing.refuse = {IID[(PRIVATE_UUID, ECO)]}
+    with pytest.raises(HomeAssistantError, match="refused"):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.dehumidifier_eco_mode"}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.dehumidifier_eco_mode").state == STATE_OFF
+
+
+async def test_a_mode_change_refused_halfway_shows_what_the_unit_does(hass, connection, setup_unit) -> None:
+    connection.pairing.values.update({DEHUM_ACTIVE_IID: 0, PURIFIER_ACTIVE_IID: 1})
+    await setup_unit()
+    connection.pairing.refuse = {LAUNDRY_IID}
+    with pytest.raises(HomeAssistantError, match="refused"):
+        await _select(hass, "laundry")
+    await hass.async_block_till_done()
+    assert hass.states.get(MODE).state == "dehumidify"  # the first of the two writes did reach the unit
+
+
+async def test_the_answer_with_only_successes_is_not_an_error(hass, connection, setup_unit, monkeypatch) -> None:
+    await setup_unit()
+
+    async def answer(writes):
+        return {(aid, iid): {"status": 0, "description": "This request was successful."} for aid, iid, _ in writes}
+
+    monkeypatch.setattr(connection.pairing, "put_characteristics", answer)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.dehumidifier_eco_mode"}, blocking=True)
+    assert hass.states.get("switch.dehumidifier_eco_mode").state == STATE_ON
+
+
+async def test_a_removed_homekit_entry_says_what_to_do(hass, connection, setup_unit) -> None:
+    """After pairing the unit again, the old entry waited forever for a connection that can't come back."""
+    entry = hass.config_entries.async_entries("delonghi_ddsx")[0]
+    hass.config_entries.async_update_entry(entry, data={"hk_entry_id": "removed-when-it-was-paired-again"})
+    await setup_unit()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert "add it again" in entry.reason
 
 
 async def test_real_feel_to_dehumidify_only_turns_real_feel_off(hass, connection, setup_unit) -> None:
