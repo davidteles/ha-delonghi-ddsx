@@ -2,6 +2,20 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.4.1] — 2026-12-27
+
+Refused changes are reported, and Laundry from Off shows straight away ([#26](https://github.com/davidteles/ha-delonghi-ddsx/pull/26)).
+
+- **A change the unit refuses is now an error.** Before, Home Assistant showed it as done until the next poll (up to 30 seconds). Now the action fails with the reason, and the entities show what the unit is really doing.
+- **Laundry chosen from Off** showed *Dehumidify* until the next poll.
+- **Laundry flag left on while the unit is off:** choosing Laundry again did nothing. It now starts like from any other Off.
+- **After pairing the unit again,** the old entry kept retrying forever. It now stops and says what to do.
+- **US spelling** in the names and docs (*Real Feel color*, *Mold prediction*). Entity ids don't change.
+- The integration now has a category for Home Assistant's Marketplace ([#24](https://github.com/davidteles/ha-delonghi-ddsx/pull/24)).
+- **Tests:** 34 with the fake unit (9 new) on Home Assistant 2025.1.4, 2026.10.4 and 2026.12.3. Not yet checked on a real unit: steps 1–3 and 6 of the [on-device checklist](https://github.com/davidteles/ha-delonghi-ddsx/blob/main/CONTRIBUTING.md#on-device-checklist) are still to do.
+
+_Upgrading:_ update, then restart Home Assistant. Nothing else to change.
+
 ## [0.4.0] — 2026-12-16
 
 **Mode** now has the modes of De'Longhi's app ([#21](https://github.com/davidteles/ha-delonghi-ddsx/pull/21)).
@@ -71,6 +85,8 @@ First public release.
 - **Current mode** (dehumidify, clothes drying or purify), Real Feel colour, mould prediction and resources.
 - Entities join the unit's existing device, with ids named after it (`select.dehumidifier_mode`).
 
+[0.4.1]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.4.1
+[0.4.0]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.4.0
 [0.3.6]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.6
 [0.3.5]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.5
 [0.3.4]: https://github.com/davidteles/ha-delonghi-ddsx/releases/tag/v0.3.4
